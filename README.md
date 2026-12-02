@@ -1,1 +1,0 @@
-# foodscanAI
