@@ -4,22 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FoodScanAI</title>
+
 <style>
 body {
-  font-family: Arial;
+  font-family: Arial, sans-serif;
   text-align: center;
   background: #f1f8f2;
   padding: 15px;
 }
-h1 { color: #218838; }
+h1 {
+  color: #218838;
+}
 button {
   background: #218838;
   color: white;
-  border: 0;
+  border: none;
   padding: 14px;
   border-radius: 10px;
   font-size: 17px;
   margin: 8px;
+}
+#camara {
+  margin: 15px auto;
+}
+canvas {
+  max-width: 100%;
+  border-radius: 12px;
 }
 #resultado, #receta {
   background: white;
@@ -28,9 +38,11 @@ button {
   margin-top: 15px;
 }
 </style>
+
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
 </head>
+
 <body>
 
 <h1>🥗 FoodScanAI</h1>
@@ -40,75 +52,130 @@ button {
 <button onclick="hacerFoto()">HACER FOTO 📸</button>
 
 <div id="camara"></div>
+
 <div id="resultado">Esperando...</div>
 <div id="receta">Tu receta aparecerá aquí.</div>
 
 <script>
+
 const URL = "https://teachablemachine.withgoogle.com/models/-zsvZgMe4/";
-let model, webcam;
+
+let model;
+let webcam;
+let analizando = false;
 
 const recetas = {
- "manzana": "Ensalada de manzana: corta la manzana y mézclala con yogur natural.",
- "tomate": "Ensalada de tomate: corta el tomate y añade aceite de oliva.",
- "zanahoria": "Crema de zanahoria: cocina la zanahoria con patata y tritura.",
- "naranja": "Macedonia: corta la naranja y mézclala con otras frutas."
+  "manzana": "🍎 Ensalada de manzana: corta la manzana y mézclala con yogur natural.",
+  "tomate": "🍅 Ensalada de tomate: corta el tomate y añade aceite de oliva.",
+  "zanahoria": "🥕 Crema de zanahoria: cocina la zanahoria con patata y tritura.",
+  "naranja": "🍊 Macedonia: corta la naranja y mézclala con otras frutas."
 };
 
 async function iniciar() {
- try {
-  document.getElementById("resultado").innerText = "Cargando IA...";
-  model = await tmImage.load(URL + "model.json", URL + "metadata.json");
 
-  webcam = new tmImage.Webcam(300, 300, false);
-  await webcam.setup({
-    facingMode: "environment"
-  });
-  await webcam.play();
+  if (webcam) {
+    return;
+  }
 
-  document.getElementById("camara").innerHTML = "";
-  document.getElementById("camara").appendChild(webcam.canvas);
+  try {
 
-  document.getElementById("resultado").innerText = "Cámara lista. Pulsa HACER FOTO.";
- } catch(e) {
-  document.getElementById("resultado").innerText =
-   "Error al activar la cámara. Comprueba los permisos.";
- }
+    document.getElementById("resultado").innerText = "Cargando inteligencia artificial...";
+
+    model = await tmImage.load(
+      URL + "model.json",
+      URL + "metadata.json"
+    );
+
+    webcam = new tmImage.Webcam(300, 300, false);
+
+    await webcam.setup({
+      facingMode: "environment"
+    });
+
+    await webcam.play();
+
+    document.getElementById("camara").innerHTML = "";
+    document.getElementById("camara").appendChild(webcam.canvas);
+
+    webcam.update();
+
+    document.getElementById("resultado").innerText =
+      "Cámara activada. Coloca un alimento y pulsa HACER FOTO.";
+
+  } catch(error) {
+
+    webcam = null;
+
+    document.getElementById("resultado").innerText =
+      "No se pudo activar la cámara. Comprueba los permisos.";
+
+  }
 }
 
 async function hacerFoto() {
- try {
+
   if (!model || !webcam) {
-   alert("Primero activa la cámara");
-   return;
+    alert("Primero activa la cámara.");
+    return;
   }
 
-  webcam.update();
+  if (analizando) return;
 
-  const predicciones = await model.predict(webcam.canvas);
-  predicciones.sort((a,b) => b.probability - a.probability);
+  analizando = true;
 
-  const mejor = predicciones[0];
-  const alimento = mejor.className.trim().toLowerCase();
-  const confianza = Math.round(mejor.probability * 100);
+  try {
 
-  document.getElementById("resultado").innerText =
-   "Alimento detectado: " + mejor.className + " (" + confianza + "%)";
+    webcam.update();
 
-  let receta = "No tengo una receta para este alimento.";
+    const predicciones = await model.predict(webcam.canvas);
 
-  for (const nombre in recetas) {
-   if (alimento.includes(nombre)) {
-    receta = recetas[nombre];
-   }
+    predicciones.sort(
+      (a, b) => b.probability - a.probability
+    );
+
+    const mejor = predicciones[0];
+
+    const alimento = mejor.className.trim().toLowerCase();
+
+    const confianza = Math.round(
+      mejor.probability * 100
+    );
+
+    document.getElementById("resultado").innerText =
+      "Alimento detectado: " +
+      mejor.className +
+      " (" + confianza + "%)";
+
+    let receta = "No tengo una receta para este alimento.";
+
+    for (const nombre in recetas) {
+
+      if (alimento.includes(nombre)) {
+        receta = recetas[nombre];
+        break;
+      }
+
+    }
+
+    document.getElementById("receta").innerText =
+      confianza >= 65
+      ? receta
+      : "No estoy seguro. Inténtalo otra vez.";
+
+  } catch(error) {
+
+    document.getElementById("resultado").innerText =
+      "Error al analizar la imagen.";
+
+  } finally {
+
+    analizando = false;
+
   }
 
-  document.getElementById("receta").innerText =
-   confianza >= 65 ? receta : "No estoy seguro. Inténtalo otra vez.";
-
- } catch(e) {
-  document.getElementById("resultado").innerText = "Error al analizar la foto.";
- }
 }
+
 </script>
+
 </body>
 </html>
