@@ -59,7 +59,8 @@ async function iniciar() {
   document.getElementById("resultado").innerText = "Cargando IA...";
   model = await tmImage.load(URL + "model.json", URL + "metadata.json");
 
-  webcam = new tmImage.Webcam(300, 300, true);
+  webcam = new tmImage.Webcam(300, 300, false);
+   const camaraOriginal = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = (opciones) => camaraOriginal({video: {facingMode: {ideal: "environment"}}, audio: false});
   await webcam.setup();
   await webcam.play();
 
