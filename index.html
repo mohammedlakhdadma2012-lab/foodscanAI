@@ -6,41 +6,67 @@
 <title>FoodScanAI</title>
 
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
   font-family: Arial, sans-serif;
   text-align: center;
   background: #f1f8f2;
   padding: 15px;
+  margin: 0;
 }
+
 h1 {
   color: #218838;
+  margin-top: 20px;
 }
+
 button {
   background: #218838;
   color: white;
   border: none;
-  padding: 14px;
+  padding: 14px 20px;
   border-radius: 10px;
   font-size: 17px;
   margin: 8px;
 }
-#camara {
-  margin: 15px auto;
+
+#marco {
+  width: 300px;
+  height: 300px;
+  max-width: 90vw;
+  margin: 25px auto;
+  border: 4px solid #218838;
+  border-radius: 15px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #dcebdd;
 }
-canvas {
-  max-width: 100%;
-  border-radius: 12px;
+
+#marco canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  object-fit: cover;
 }
+
 #resultado, #receta {
   background: white;
   padding: 15px;
   border-radius: 12px;
-  margin-top: 15px;
+  margin: 15px auto;
+  max-width: 400px;
 }
+
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
 </head>
 
 <body>
@@ -49,19 +75,27 @@ canvas {
 <p>Reconocimiento inteligente de alimentos</p>
 
 <button onclick="iniciar()">Activar cámara</button>
-<button onclick="hacerFoto()">HACER FOTO 📸</button>
 
-<div id="camara"></div>
+<button onclick="hacerFoto()">📸 HACER FOTO</button>
 
-<div id="resultado">Esperando...</div>
-<div id="receta">Tu receta aparecerá aquí.</div>
+<div id="marco">
+  <p>La cámara aparecerá aquí</p>
+</div>
+
+<div id="resultado">
+  Esperando...
+</div>
+
+<div id="receta">
+  Tu receta aparecerá aquí.
+</div>
 
 <script>
 
 const URL = "https://teachablemachine.withgoogle.com/models/-zsvZgMe4/";
 
-let model;
-let webcam;
+let model = null;
+let webcam = null;
 let analizando = false;
 
 const recetas = {
@@ -73,13 +107,12 @@ const recetas = {
 
 async function iniciar() {
 
-  if (webcam) {
-    return;
-  }
+  if (webcam) return;
 
   try {
 
-    document.getElementById("resultado").innerText = "Cargando inteligencia artificial...";
+    document.getElementById("resultado").innerText =
+      "Cargando inteligencia artificial...";
 
     model = await tmImage.load(
       URL + "model.json",
@@ -94,17 +127,20 @@ async function iniciar() {
 
     await webcam.play();
 
-    document.getElementById("camara").innerHTML = "";
-    document.getElementById("camara").appendChild(webcam.canvas);
+    const marco = document.getElementById("marco");
+
+    marco.innerHTML = "";
+    marco.appendChild(webcam.canvas);
 
     webcam.update();
 
     document.getElementById("resultado").innerText =
       "Cámara activada. Coloca un alimento y pulsa HACER FOTO.";
 
-  } catch(error) {
+  } catch (error) {
 
     webcam = null;
+    model = null;
 
     document.getElementById("resultado").innerText =
       "No se pudo activar la cámara. Comprueba los permisos.";
@@ -122,6 +158,9 @@ async function hacerFoto() {
   if (analizando) return;
 
   analizando = true;
+
+  document.getElementById("resultado").innerText =
+    "Analizando alimento...";
 
   try {
 
@@ -162,7 +201,7 @@ async function hacerFoto() {
       ? receta
       : "No estoy seguro. Inténtalo otra vez.";
 
-  } catch(error) {
+  } catch (error) {
 
     document.getElementById("resultado").innerText =
       "Error al analizar la imagen.";
@@ -172,7 +211,6 @@ async function hacerFoto() {
     analizando = false;
 
   }
-
 }
 
 </script>
