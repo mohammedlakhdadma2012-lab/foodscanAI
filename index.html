@@ -39,6 +39,7 @@ button {
 <p>Reconocimiento inteligente de alimentos</p>
 
 <button onclick="iniciar()">Activar cámara</button>
+<button onclick="hacerFoto()">HACER FOTO 📸</button>
 <div id="camara"></div>
 <div id="resultado">Esperando...</div>
 <div id="receta">Tu receta aparecerá aquí.</div>
@@ -92,7 +93,27 @@ async function analizar() {
  let receta = "No tengo una receta para este alimento.";
  for (const nombre in recetas) {
   if (alimento.includes(nombre)) receta = recetas[nombre];
- }
+ async function hacerFoto() {
+    if (!model || !webcam) {
+        alert("Primero activa la cámara");
+        return;
+    }
+
+    webcam.update();
+
+    const predicciones = await model.predict(webcam.canvas);
+    predicciones.sort((a, b) => b.probability - a.probability);
+
+    const mejor = predicciones[0];
+    const alimento = mejor.className.trim().toLowerCase();
+
+    document.getElementById("resultado").innerText =
+        "Alimento: " + mejor.className +
+        " (" + Math.round(mejor.probability * 100) + "%)";
+
+    document.getElementById("receta").innerText =
+        recetas[alimento] || "No hay receta disponible.";
+}
 
  document.getElementById("receta").innerText =
   confianza >= 65 ? receta : "No estoy seguro. Acerca el alimento a la cámara.";
